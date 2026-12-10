@@ -1,0 +1,16 @@
+{
+  "privateBadge": "DNS",
+  "hotelBadge": "Hotel DNS",
+  "backupBadge": "DNS backup",
+  "inactiveBadge": "DNS off",
+  "unknownBadge": "DNS !",
+  "private": "Private DNS · Quad9 over HTTPS",
+  "hotel": "Unencrypted Wi-Fi DNS for hotel sign-in; open the network sign-in panel",
+  "backup": "Encrypted backup · Cloudflare over HTTPS",
+  "inactive": "Secure DNS is not active",
+  "unknown": "Could not verify the DNS mode",
+  "restore": "Restore private DNS",
+  "hotelAction": "Hotel sign-in (5 min, unencrypted)",
+  "backupAction": "Cloudflare HTTPS backup",
+  "failed": "DNS mode was not changed"
+}

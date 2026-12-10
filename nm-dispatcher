@@ -1,0 +1,4 @@
+#!/usr/bin/bash
+case ${2-} in
+  up|down|vpn-up|vpn-down) exec /usr/bin/systemctl --no-block start secure-dns-hotel.service ;;
+esac

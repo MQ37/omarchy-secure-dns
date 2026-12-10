@@ -1,0 +1,76 @@
+#!/usr/bin/bash
+set -euo pipefail
+export PATH=/usr/bin:/usr/sbin
+export LC_ALL=C
+base=/etc/systemd/resolved.conf.d/90-secure-dns.conf
+mode=/run/systemd/resolved.conf.d/99-secure-dns-mode.conf
+timer=secure-dns-hotel.timer
+[[ $# == 1 ]] || { echo 'Usage: secure-dns {status|private|hotel|backup}' >&2; exit 2; }
+case $1 in
+status)
+  active=$(resolvectl dns | sed -n 's/^Global: //p')
+  if [[ ! -f $base ]]; then echo inactive
+  elif [[ $active == 127.0.0.1:5300 ]]; then echo private
+  elif [[ $active == 127.0.0.1:5301 ]]; then echo backup
+  elif [[ -f $mode ]] && grep -qx 'Domains=' "$mode"; then echo hotel
+  else echo unknown; fi
+  exit ;;
+private|hotel|backup|expire) ;;
+*) exit 2 ;;
+esac
+if (( EUID != 0 )); then
+  [[ $1 != expire ]] || exit 2
+  exec /usr/bin/pkexec /usr/local/bin/secure-dns "$1"
+fi
+[[ -f $base ]] || { echo 'Secure DNS has not been activated.' >&2; exit 1; }
+exec 9>/run/secure-dns.lock
+flock -x 9
+restore_private() {
+  if [[ -f $mode ]]; then
+    mv -fT -- "$mode" "$mode.previous"
+    if systemctl reload systemd-resolved.service; then
+      rm -f -- "$mode.previous"
+    else
+      mv -fT -- "$mode.previous" "$mode"
+      return 1
+    fi
+  fi
+}
+case $1 in
+expire)
+  # NetworkManager and the timer may race. Never clear a Cloudflare backup.
+  [[ -f $mode ]] && grep -qx 'Domains=' "$mode" || exit 0
+  restore_private ;;
+private)
+  restore_private
+  systemctl stop "$timer" ;;
+hotel|backup)
+  if [[ $1 == hotel ]]; then
+    uplinks=$(nmcli -t -f TYPE,DEVICE connection show --active | grep -E '^802-3-ethernet:|^802-11-wireless:' || true)
+    [[ $uplinks == 802-11-wireless:* && $uplinks != *$'\n'* ]] || {
+      echo 'Hotel mode requires one active uplink, on Wi-Fi.' >&2; exit 1;
+    }
+    dev=${uplinks#*:}
+    [[ -n $(resolvectl dns "$dev" | sed -n 's/^Link .*):[[:space:]]*\([^[:space:]].*\)/\1/p') ]] || {
+      echo 'This Wi-Fi did not supply DNS for hotel sign-in.' >&2; exit 1;
+    }
+    settings=$'DNS=\nDomains='
+    # Arm the bound before exposing any DNS to the local network.
+    systemctl restart "$timer"
+  else
+    systemctl start secure-dns-proxy@backup.service
+    timeout 6 dnscrypt-proxy -config /etc/secure-dns/backup.toml -resolve example.com >/dev/null
+    settings='DNS=127.0.0.1:5301'
+  fi
+  install -d -m755 -- "${mode%/*}"
+  tmp=$(mktemp "${mode%/*}/.secure-dns.XXXXXXXX")
+  trap 'rm -f -- "$tmp"' EXIT
+  printf '[Resolve]\nDNS=\n%s\n' "$settings" >"$tmp"
+  chmod 644 "$tmp"
+  mv -fT -- "$tmp" "$mode"
+  if ! systemctl reload systemd-resolved.service; then
+    restore_private
+    exit 1
+  fi
+  if [[ $1 == backup ]]; then systemctl stop "$timer"; fi ;;
+esac

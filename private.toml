@@ -1,0 +1,12 @@
+server_names = ['quad9', 'quad9-secondary']
+listen_addresses = ['127.0.0.1:5300']
+bootstrap_resolvers = []
+ignore_system_dns = true
+netprobe_timeout = 0
+http3 = false
+
+[static.quad9]
+stamp = 'sdns://AgAAAAAAAAAABzkuOS45LjkADWRucy5xdWFkOS5uZXQKL2Rucy1xdWVyeQ'
+
+[static.quad9-secondary]
+stamp = 'sdns://AgAAAAAAAAAADzE0OS4xMTIuMTEyLjExMgANZG5zLnF1YWQ5Lm5ldAovZG5zLXF1ZXJ5'

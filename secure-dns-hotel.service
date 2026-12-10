@@ -1,0 +1,9 @@
+[Unit]
+Description=Restore private DNS after hotel sign-in
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/secure-dns expire
+Restart=on-failure
+RestartSec=5s

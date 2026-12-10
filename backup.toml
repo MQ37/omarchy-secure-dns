@@ -1,0 +1,12 @@
+server_names = ['cloudflare', 'cloudflare-secondary']
+listen_addresses = ['127.0.0.1:5301']
+bootstrap_resolvers = []
+ignore_system_dns = true
+netprobe_timeout = 0
+http3 = false
+
+[static.cloudflare]
+stamp = 'sdns://AgAAAAAAAAAABzEuMS4xLjEAEmNsb3VkZmxhcmUtZG5zLmNvbQovZG5zLXF1ZXJ5'
+
+[static.cloudflare-secondary]
+stamp = 'sdns://AgAAAAAAAAAABzEuMC4wLjEAEmNsb3VkZmxhcmUtZG5zLmNvbQovZG5zLXF1ZXJ5'

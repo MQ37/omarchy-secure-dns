@@ -1,0 +1,6 @@
+[Unit]
+Description=Restore encrypted DNS after hotel sign-in
+
+[Timer]
+OnActiveSec=5min
+AccuracySec=1s
